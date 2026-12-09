@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNIFRANZ - Simulador de Respuesta Estructural Sísmica (Alerta Pro)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- BANNER INSTITUCIONAL SUPERIOR -->
+    <header class="banner-top">
+      UNIFRANZ - SIMULADOR DE RESPUESTA ESTRUCTURAL SÍSMICA
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL DE 3 COLUMNAS -->
+    <main class="content-grid">
+      <!-- 1. PANEL IZQUIERDO: PARÁMETROS DE ENTRADA -->
+      <section class="group-box panel-left">
+        <div class="group-title">PARÁMETROS DE ENTRADA</div>
+        <div class="group-body">
+          <div class="param-block">
+            <label for="entry-m">Masa del edificio (m):</label>
+            <div class="input-row">
+              <input type="number" id="entry-m" value="125000" min="1000" max="250000" step="1" />
+              <span class="unit">kg</span>
+              <input type="range" id="slider-m" min="0" max="1000" value="498" />
+            </div>
+          </div>
+
+          <div class="param-block">
+            <label for="entry-k">Rigidez lateral (k):</label>
+            <div class="input-row">
+              <input type="number" id="entry-k" value="8500" min="1000" max="50000" step="1" />
+              <span class="unit">N/m</span>
+              <input type="range" id="slider-k" min="0" max="1000" value="153" />
+            </div>
+          </div>
+
+          <div class="param-block">
+            <label for="entry-c">Amortiguamiento viscoso (c):</label>
+            <div class="input-row">
+              <input type="number" id="entry-c" value="3500.0" min="100" max="10000" step="0.1" />
+              <span class="unit">N·s/m</span>
+              <input type="range" id="slider-c" min="0" max="1000" value="343" />
+            </div>
+          </div>
+
+          <div class="param-block">
+            <label for="entry-dur">Duración del sismo (s):</label>
+            <div class="input-row">
+              <input type="number" id="entry-dur" value="45.0" min="5" max="60" step="0.1" />
+              <span class="unit">s</span>
+              <input type="range" id="slider-dur" min="0" max="1000" value="727" />
+            </div>
+          </div>
+
+          <div class="param-block">
+            <label for="combo-sismo">Registro Sísmico (Entrada F(t)):</label>
+            <select id="combo-sismo">
+              <option value="severo" selected>Sismo Sintético Severo (Colapso)</option>
+              <option value="artificial">Generación Sintética (Sismo Artificial)</option>
+              <option value="moderado">Sismo Moderado (Estructura Segura)</option>
+              <option value="externo" id="opt-externo" disabled>Registro Externo Cargado (Ninguno)</option>
+            </select>
+          </div>
+
+          <input type="file" id="file-registro" accept=".csv,.txt" hidden />
+          <button type="button" id="btn-cargar" class="btn-secondary">
+            CARGAR REGISTRO EXTERNO (.CSV / .TXT)
+          </button>
+
+          <button type="button" id="btn-simular" class="btn-primary">
+            SIMULAR RESPUESTA<br />(Calcular EDO y Animación)
+          </button>
+
+          <!-- IMAGEN INFERIOR PANEL IZQUIERDO (edificios.png) -->
+          <div class="img-box img-box-left" id="box-edificios">
+            <img
+              src="assets/images/edificios.png"
+              alt="Referencia de edificios"
+              onload="this.parentElement.classList.add('has-image')"
+              onerror="this.style.display='none'; document.getElementById('fallback-edificios').style.display='flex';"
+            />
+            <div id="fallback-edificios" class="img-fallback">
+              edificios.png no hallado<br /><small>(Colócalo en assets/images/)</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PANEL CENTRAL: VISUALIZACIÓN DE LA ESTRUCTURA (MODELO 2D) -->
+      <section class="group-box panel-center">
+        <div class="group-title">VISUALIZACIÓN DE LA ESTRUCTURA (MODELO 2D)</div>
+        <div class="group-body center-body">
+          <div class="canvas-wrapper">
+            <canvas id="building-canvas"></canvas>
+          </div>
+
+          <div id="lbl-tiempo" class="lbl-tiempo">
+            Simulación inactiva - Listo para ejecutar
+          </div>
+
+          <!-- CONTENEDOR INFERIOR CENTRAL (falla.png) -->
+          <div class="img-box img-box-falla" id="box-falla">
+            <img
+              src="assets/images/falla.png"
+              alt="Diagrama de falla estructural"
+              onload="this.parentElement.classList.add('has-image')"
+              onerror="this.style.display='none'; document.getElementById('fallback-falla').style.display='flex';"
+            />
+            <div id="fallback-falla" class="img-fallback">
+              falla.png no hallado en la carpeta<br /><small>(Colócalo en assets/images/)</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. PANEL DERECHO: RESULTADOS NUMÉRICOS + 3 GRÁFICAS -->
+      <section class="panel-right">
+        <div class="group-box results-box">
+          <div class="group-title">RESULTADOS NUMÉRICOS MÁXIMOS</div>
+          <div class="metrics-grid">
+            <div class="metric-item">
+              <span>Desplazamiento<br />Máx (x):</span>
+              <strong id="lbl-max-disp">-- m</strong>
+            </div>
+            <div class="metric-item">
+              <span>Velocidad<br />Máx (v):</span>
+              <strong id="lbl-max-vel">-- m/s</strong>
+            </div>
+            <div class="metric-item">
+              <span>Aceleración<br />Máx (a):</span>
+              <strong id="lbl-max-acc">-- m/s²</strong>
+            </div>
+          </div>
+          <div id="lbl-estado-est" class="estado-est">
+            ESTADO ESTRUCTURAL:<br />SISTEMA EN ESPERA
+          </div>
+        </div>
+
+        <div class="charts-stack">
+          <div class="chart-card">
+            <canvas id="chart-disp"></canvas>
+          </div>
+          <div class="chart-card">
+            <canvas id="chart-vel"></canvas>
+          </div>
+          <div class="chart-card">
+            <canvas id="chart-acc"></canvas>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BANNER INSTITUCIONAL INFERIOR -->
+    <footer class="banner-bot">
+      UNIFRANZ - Facultad de Ingeniería y Ciencias de la Computación - Carrera de Ingeniería de Sistemas
+    </footer>
+  </div>
+
+  <!-- Modal de alerta para errores de validación -->
+  <div id="modal-alerta" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 id="modal-titulo">Error</h3>
+      <p id="modal-mensaje">Ingrese valores numéricos válidos.</p>
+      <button type="button" id="modal-cerrar" class="btn-primary">Aceptar</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
